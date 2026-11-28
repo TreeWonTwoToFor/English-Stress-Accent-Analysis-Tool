@@ -184,13 +184,14 @@ def main(audio_file_list, transcript_file_path, show_output=False):
             vowel = vowel_audio_list[j]
             rms, rms_db = AudioAnalyzer.get_volume(vowel)
             f_mean, f_median, f_min, f_max = [round(x,2) for x in AudioAnalyzer.get_fundamental_frequency(vowel)]
-            vowel_text_list.append([f"Audio #{i+1} Vowel #{j+1}", str(rms), str(round(rms_db, 2)), str(f_mean), str(f_median), f"{f_min}-{f_max}"])
+            duration = round(AudioAnalyzer.get_audio_length(vowel), 2)
+            vowel_text_list.append([f"Audio #{i+1} Vowel #{j+1}", str(rms), str(round(rms_db, 2)), str(f_mean), str(f_median), f"{f_min}-{f_max}", str(duration)])
         vowel_grid.append(vowel_audio_list)
         vowel_text_grid.append(vowel_text_list)
     
     csv_str = ""
     for vowel_list in vowel_text_grid:
-        csv_entry_list = [",", "rms,", "rms_db,", "f_mean,", "f_median,", "f_range,", ""]
+        csv_entry_list = [",", "rms,", "rms_db,", "f_mean,", "f_median,", "f_range,", "vowel duration,", ""]
         for vowel_info in vowel_list:
             for i in range(len(vowel_info)):
                 csv_entry_list[i] = csv_entry_list[i] + vowel_info[i] + ','
