@@ -1,5 +1,6 @@
 assets/
 output/
+saved_output/
 src/__pycache__/
 .venv/
 *.swp

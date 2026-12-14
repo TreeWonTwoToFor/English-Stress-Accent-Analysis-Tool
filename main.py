@@ -10,6 +10,8 @@
 """
 
 import sys
+import time
+import copy
 from src import AudioAnalyzer
 from src import SpeechAligner
 from src import SyllableLookup
@@ -34,11 +36,15 @@ def get_phoneme_timings(audio_file, transcript_file_path):
     output_dir.mkdir(parents=True, exist_ok=True)
 
     audio_name = audio_file.split('/')[-1].split('.')[0]
-    grid = AudioAnalyzer.align_audio(
-            audio_file,
-            transcript_file_path, 
-            output_dir/ str(audio_name + "_alignment.TextGrid")
-    )
+    audio_fp = output_dir/ str(audio_name + "_alignment.TextGrid")
+    if not audio_fp.is_file():
+        grid = AudioAnalyzer.align_audio(
+                audio_file,
+                transcript_file_path, 
+                output_dir/ str(audio_name + "_alignment.TextGrid")
+        )
+    else:
+        grid = audio_fp
     return AudioAnalyzer.get_phones_from_textgrid(grid)
 
 def get_vowel_timings(audio_file, transcript_file_path, printing=False):
@@ -73,6 +79,7 @@ def get_syllable_timings(audio_file, transcript_file_path, printing=False):
 def get_timings_helper_func(audio_file, transcript_file_path, timing_type, printing):
     words_in_arpa = SyllableLookup.get_arpa_from_transcript(transcript_file_path)
     phones = get_phoneme_timings(audio_file, transcript_file_path)
+    phones_backup = copy.deepcopy(phones)
 
     word_times = []
     for word in words_in_arpa:
@@ -105,7 +112,12 @@ def get_timings_helper_func(audio_file, transcript_file_path, timing_type, print
                     searching = False
                 per_syllable_phoneme_list.append((p_old_arpa, p_start, p_end))
             # this search is really ugly, but it does the job
-            vowel = [x for x in per_syllable_phoneme_list if x[0][-1].isdigit()][0]
+            if len(per_syllable_phoneme_list):
+                vowel = [x for x in per_syllable_phoneme_list if x[0][-1].isdigit()][0]
+            else:
+                print(phones_backup)
+                print(word, syllable)
+                raise ValueError("couldn't find syllable in sentence")
             if len(per_syllable_phoneme_list) != 0: 
                 vowel_times.append(vowel)
             syllable_times.append((syllable, start_time, end_time))
@@ -159,6 +171,7 @@ def read_sys_args():
     return audio_file_list, transcript_file_path
 
 def main(audio_file_list, transcript_file_path, show_output=False):
+    start_time = time.time()
     for file in audio_file_list:
         print(f"Audio File: {file}")
     print(f"Transcript: {transcript_file_path}")
@@ -190,8 +203,10 @@ def main(audio_file_list, transcript_file_path, show_output=False):
         vowel_text_grid.append(vowel_text_list)
     
     csv_str = ""
-    for vowel_list in vowel_text_grid:
-        csv_entry_list = [",", "rms,", "rms_db,", "f_mean,", "f_median,", "f_range,", "vowel duration,", ""]
+    for i in range(len(vowel_text_grid)):
+        vowel_list = vowel_text_grid[i]
+        audio_fn = audio_file_list[i].split("/")[-1]
+        csv_entry_list = [f"{audio_fn},", "rms,", "rms_db,", "f_mean,", "f_median,", "f_range,", "vowel duration,", ""]
         for vowel_info in vowel_list:
             for i in range(len(vowel_info)):
                 csv_entry_list[i] = csv_entry_list[i] + vowel_info[i] + ','
@@ -208,10 +223,11 @@ def main(audio_file_list, transcript_file_path, show_output=False):
     AudioAnalyzer.plot_save()
   
     if show_output:
-        print()
+        print(f"Processed {len(audio_file_list)} files in {time.time() - start_time} seconds.")
         print(csv_str[:-1])
         AudioAnalyzer.plot_show()
 
 if __name__ == "__main__":
     audio_file_list, transcript_file_path = read_sys_args()
-    main(audio_file_list, transcript_file_path)
+    audio_file_list.sort()
+    main(audio_file_list, transcript_file_path, True)

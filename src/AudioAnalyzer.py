@@ -76,6 +76,9 @@ def align_audio(audio_path, transcript_path, alignment_path):
         str(alignment_path),
         "--output_format",
         "long_textgrid",
+        "--beam",
+        "100",
+        "--clean",
     ]
 
     result = subprocess.run(

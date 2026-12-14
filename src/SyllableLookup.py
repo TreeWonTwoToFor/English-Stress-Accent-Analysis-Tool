@@ -1,5 +1,12 @@
 import syllabify
 
+def get_arpa_from_transcript(transcript_file_path):
+    arpa_list = []
+    syllable_list = get_pronunciation_from_transcript(transcript_file_path)
+    for word in syllable_list:
+        arpa_list.append([syllable[1] for syllable in word])
+    return arpa_list
+
 def get_pronunciation_from_transcript(transcript_file_path):
     # read and clean transcript.
     with open(transcript_file_path, 'r') as file:
@@ -14,13 +21,6 @@ def get_pronunciation_from_transcript(transcript_file_path):
         words_in_syllables_list.append(syllables)
 
     return words_in_syllables_list
-
-def get_arpa_from_transcript(transcript_file_path):
-    arpa_list = []
-    syllable_list = get_pronunciation_from_transcript(transcript_file_path)
-    for word in syllable_list:
-        arpa_list.append([syllable[1] for syllable in word])
-    return arpa_list
 
 def get_stress_from_transcript(transcript_file_path):
     arpa_list = []
